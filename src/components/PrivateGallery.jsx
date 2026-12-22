@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { unlockPrivateGallery } from "../app/admin/galleriesActions";
 import { addToCart } from "../lib/cartStore";
 import { CATEGORY_NAMES, fmt } from "../lib/galleryData";
+import { trackVisit } from "../lib/trackVisit";
 
 const euro = (n) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n || 0);
@@ -119,6 +120,10 @@ export default function PrivateGallery({ token }) {
     }
     setGallery(null);
   }, [token]);
+
+  useEffect(() => {
+    if (gallery?.id) trackVisit({ path: `/galerie-privee/${token}`, galleryId: gallery.id });
+  }, [gallery?.id, token]);
 
   const handleUnlock = async (pin) => {
     const result = await unlockPrivateGallery(token, pin);

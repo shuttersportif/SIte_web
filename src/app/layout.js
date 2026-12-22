@@ -7,6 +7,7 @@ import Footer from "../components/Footer";
 import FlashOverlay from "../components/FlashOverlay";
 import PageFlash from "../components/PageFlash";
 import PageTransition from "../components/PageTransition";
+import VisitTracker from "../components/VisitTracker";
 
 const geist = Geist({
   variable: "--font-geist-sans",
@@ -26,6 +27,7 @@ export default function RootLayout({ children }) {
       <body className="flex min-h-dvh flex-col bg-ink text-foreground">
         <FlashOverlay />
         <PageFlash />
+        <VisitTracker />
         <Navbar />
         <main className="flex-1">
           <PageTransition>{children}</PageTransition>

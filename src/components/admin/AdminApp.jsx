@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { buildAdminData, aggregate } from "../../lib/adminData";
+import { aggregate } from "../../lib/adminData";
 import { createClient } from "../../lib/supabase/browserClient";
 import { logout as logoutAction } from "../../app/admin/authActions";
+import { getDashboardData } from "../../app/admin/dashboardActions";
+import { updateOrderStatus, resendDownloadLinks } from "../../app/admin/ordersActions";
 import {
   prepareGalleryUpload,
   finalizeGalleryPhotos,
@@ -40,6 +42,14 @@ export default function AdminApp({ initialContent }) {
   const [modal, setModal] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
 
+  const loadDashboard = async () => {
+    try {
+      setDb(await getDashboardData());
+    } catch {
+      setDb(null);
+    }
+  };
+
   useEffect(() => {
     const supabase = createClient();
 
@@ -61,12 +71,12 @@ export default function AdminApp({ initialContent }) {
       listGalleries().then((result) => {
         if (result.ok) setGalleries(result.galleries);
       });
+      loadDashboard();
     };
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       await checkAdmin(session);
       setReady(true);
-      setDb(buildAdminData());
     });
 
     const {
@@ -99,10 +109,15 @@ export default function AdminApp({ initialContent }) {
   const openClient = (idx) => setDrawer({ type: "client", id: idx });
   const closeDrawer = () => setDrawer(null);
 
-  const refundOrder = (id) => {
-    setDb((d) => ({ ...d, orders: d.orders.map((o) => (o.id === id ? { ...o, statut: "rembourse" } : o)) }));
+  const refundOrder = async (id) => {
+    await updateOrderStatus(id, "rembourse");
+    setDb((d) => d && { ...d, orders: d.orders.map((o) => (o.id === id ? { ...o, statut: "rembourse" } : o)) });
   };
-  const resendOrder = () => {};
+  const resendOrder = async (id) => {
+    const res = await resendDownloadLinks(id);
+    if (!res.ok) toast(`Erreur : ${res.message}`);
+    return res;
+  };
 
   const loadGalleries = async () => {
     const result = await listGalleries();

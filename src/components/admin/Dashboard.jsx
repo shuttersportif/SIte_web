@@ -17,8 +17,12 @@ import {
   delta,
 } from "../../lib/adminData";
 
-const DOT = { payee: ["#111111", "none"], rembourse: ["transparent", "inset 0 0 0 1.5px #111111"] };
-const STATUT_LABEL = { payee: "Payée", rembourse: "Remboursée" };
+const DOT = {
+  en_attente: ["#f4a300", "none"],
+  payee: ["#111111", "none"],
+  rembourse: ["transparent", "inset 0 0 0 1.5px #111111"],
+};
+const STATUT_LABEL = { en_attente: "En attente", payee: "Payée", rembourse: "Remboursée" };
 
 export default function Dashboard({ db, onOpenOrder, onNavigate }) {
   const agg = aggregate(db);

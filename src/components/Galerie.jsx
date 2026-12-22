@@ -5,6 +5,7 @@ import DrawBar from "./DrawBar";
 import GalleryEngine from "./GalleryEngine";
 import { CATEGORY_NAMES, fmt, monthTitle, WEEKDAYS } from "../lib/galleryData";
 import { addToCart } from "../lib/cartStore";
+import { trackVisit } from "../lib/trackVisit";
 
 const euro = (n) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n || 0);
@@ -96,6 +97,10 @@ export default function Galerie({ initialCourse, courses = [] }) {
 
   const allSorted = useMemo(() => [...courses].sort((a, b) => b.date.localeCompare(a.date)), [courses]);
   const mostRecent = allSorted[0] || null;
+
+  useEffect(() => {
+    if (gRaceId) trackVisit({ path: "/galerie", galleryId: gRaceId });
+  }, [gRaceId]);
 
   const initialGlobalIdx = useMemo(() => {
     if (!initialCourse) return 0;

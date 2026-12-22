@@ -1,14 +1,7 @@
 "use server";
 
-import { Resend } from "resend";
 import { getContent } from "../lib/getContent";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
-
-// expéditeur par défaut fourni par Resend, utilisable sans domaine vérifié ;
-// à remplacer par une adresse sur un domaine vérifié une fois celui-ci ajouté
-// sur resend.com/domains
-const FROM = "Formulaire de contact <onboarding@resend.dev>";
+import { resend, EMAIL_FROM } from "../lib/resend";
 
 export async function sendContactMessage({ nom, email, tel, message, interests }) {
   if (!nom?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email?.trim() || "") || !message?.trim()) {
@@ -19,7 +12,7 @@ export async function sendContactMessage({ nom, email, tel, message, interests }
   const to = content.settings.email;
 
   const { error } = await resend.emails.send({
-    from: FROM,
+    from: EMAIL_FROM,
     to,
     replyTo: email.trim(),
     subject: `Nouveau message de contact — ${nom.trim()}`,

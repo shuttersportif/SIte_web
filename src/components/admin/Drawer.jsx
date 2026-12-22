@@ -3,11 +3,16 @@
 import { useState } from "react";
 import { euro, fmt } from "../../lib/adminData";
 
-const DOT = { payee: ["#111111", "none"], rembourse: ["transparent", "inset 0 0 0 1.5px #111111"] };
-const STATUT_LABEL = { payee: "Payée", rembourse: "Remboursée" };
+const DOT = {
+  en_attente: ["#f4a300", "none"],
+  payee: ["#111111", "none"],
+  rembourse: ["transparent", "inset 0 0 0 1.5px #111111"],
+};
+const STATUT_LABEL = { en_attente: "En attente", payee: "Payée", rembourse: "Remboursée" };
 
 function OrderBody({ db, order, onOpenClient, onOpenOrder, onRefund, onResend, toast }) {
   const [confirming, setConfirming] = useState(false);
+  const [resending, setResending] = useState(false);
   const client = db.clients[order.client];
   const [dot, ring] = DOT[order.statut];
 
@@ -30,8 +35,6 @@ function OrderBody({ db, order, onOpenClient, onOpenOrder, onRefund, onResend, t
             <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: dot, boxShadow: ring }} />
             {STATUT_LABEL[order.statut]}
           </dd>
-          <dt className="text-[#555555]">Paiement</dt>
-          <dd className="m-0">{order.paiement}</dd>
         </dl>
       </div>
 
@@ -73,13 +76,16 @@ function OrderBody({ db, order, onOpenClient, onOpenOrder, onRefund, onResend, t
       <div className="flex flex-col gap-2.5">
         <button
           type="button"
-          onClick={() => {
-            onResend(order.id);
-            toast(`Liens de téléchargement renvoyés à ${client ? client.email : "—"}.`);
+          disabled={resending}
+          onClick={async () => {
+            setResending(true);
+            const res = await onResend(order.id);
+            setResending(false);
+            if (res?.ok) toast(`Liens de téléchargement renvoyés à ${client ? client.email : "—"}.`);
           }}
-          className="cursor-pointer min-h-11 border-0 bg-ink px-4 text-sm text-paper transition-transform duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.98]"
+          className="cursor-pointer min-h-11 border-0 bg-ink px-4 text-sm text-paper transition-transform duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.98] disabled:opacity-60"
         >
-          Renvoyer les liens de téléchargement
+          {resending ? "Envoi…" : "Renvoyer les liens de téléchargement"}
         </button>
 
         {order.statut === "payee" && !confirming && (

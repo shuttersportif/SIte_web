@@ -33,7 +33,7 @@ function sumVisits(db, from, to) {
 function ordersInRange(db, from, to) {
   return db.orders.filter((o) => {
     const d = dayN(o.date);
-    return d >= from && d <= to && o.statut !== "rembourse";
+    return d >= from && d <= to && o.statut === "payee";
   });
 }
 
