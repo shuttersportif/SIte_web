@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { supabaseAdmin } from "../../lib/supabaseAdmin";
 import { getAdminUser } from "../../lib/requireAdmin";
 
@@ -98,6 +98,7 @@ export async function finalizeGalleryPhotos({ galleryId, photos, prix }) {
   if (error) return { ok: false, message: error.message };
 
   revalidatePath("/galerie");
+  revalidateTag("public-galleries");
   return { ok: true };
 }
 
@@ -164,6 +165,7 @@ export async function toggleGalleryVisibility(galleryId, nextVisibilite, pin) {
   if (error) return { ok: false, message: error.message };
 
   revalidatePath("/galerie");
+  revalidateTag("public-galleries");
   return { ok: true, token };
 }
 
@@ -179,8 +181,7 @@ export async function regenerateGalleryToken(galleryId) {
 }
 
 // détail complet pour la modale d'édition : infos de la galerie + toutes
-// ses photos (le prix affiché/édité est celui de la première photo, les
-// photos d'une même galerie partagent toujours le même prix dans l'admin)
+// ses photos, chacune avec son propre prix
 export async function getGalleryDetail(galleryId) {
   const admin = await getAdminUser();
   if (!admin) return { ok: false, message: "Accès refusé." };
@@ -206,14 +207,12 @@ export async function getGalleryDetail(galleryId) {
       pin: data.pin,
     },
     photos,
-    prix: photos[0]?.prix ?? 15,
   };
 }
 
-// modifie les infos de la galerie et, si fourni, le prix de toutes ses
-// photos (prix unique par galerie côté admin) ; pin n'est appliqué que si
-// la galerie est privée
-export async function updateGallery(galleryId, { nom, date, lieu, categorie, prix, pin, visibilite }) {
+// modifie les infos de la galerie ; le prix se règle photo par photo via
+// updatePhotoPrice, pin n'est appliqué que si la galerie est privée
+export async function updateGallery(galleryId, { nom, date, lieu, categorie, pin, visibilite }) {
   const admin = await getAdminUser();
   if (!admin) return { ok: false, message: "Accès refusé." };
   if (!nom?.trim()) return { ok: false, message: "Indiquez le nom de la course." };
@@ -227,12 +226,23 @@ export async function updateGallery(galleryId, { nom, date, lieu, categorie, pri
   const { error: galError } = await supabaseAdmin.from("galleries").update(update).eq("id", galleryId);
   if (galError) return { ok: false, message: galError.message };
 
-  if (prix != null) {
-    const { error: prixError } = await supabaseAdmin.from("photos").update({ prix }).eq("gallery_id", galleryId);
-    if (prixError) return { ok: false, message: prixError.message };
-  }
+  revalidatePath("/galerie");
+  revalidateTag("public-galleries");
+  return { ok: true };
+}
+
+// prix d'une photo individuelle
+export async function updatePhotoPrice(photoId, prix) {
+  const admin = await getAdminUser();
+  if (!admin) return { ok: false, message: "Accès refusé." };
+  const value = Number(prix);
+  if (!Number.isFinite(value) || value < 0) return { ok: false, message: "Prix invalide." };
+
+  const { error } = await supabaseAdmin.from("photos").update({ prix: value }).eq("id", photoId);
+  if (error) return { ok: false, message: error.message };
 
   revalidatePath("/galerie");
+  revalidateTag("public-galleries");
   return { ok: true };
 }
 
@@ -287,6 +297,7 @@ export async function deletePhoto(galleryId, photoId, numero) {
   await supabaseAdmin.storage.from("gallery-originals").remove([path]);
 
   revalidatePath("/galerie");
+  revalidateTag("public-galleries");
   return { ok: true };
 }
 
@@ -338,5 +349,6 @@ export async function deleteGallery(galleryId) {
   }
 
   revalidatePath("/galerie");
+  revalidateTag("public-galleries");
   return { ok: true };
 }

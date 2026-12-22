@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 
 // lecture publique (catalogue visible de tous, policy RLS "publique") : un
@@ -12,6 +13,9 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.
 // dans la même forme que l'ancien COURSES statique de galleryData.js, pour
 // que Galerie.jsx/GalleryEngine.jsx n'aient rien à changer côté affichage
 export const getPublicCourses = cache(async function getPublicCourses() {
+  "use cache";
+  cacheLife("max");
+  cacheTag("public-galleries");
 
   const { data: galleries } = await supabase
     .from("galleries")

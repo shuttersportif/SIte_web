@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import ModalShell from "./ModalShell";
-import { getGalleryDetail, updateGallery, deletePhoto, deleteGallery, prepareAddPhotos, finalizeGalleryPhotos } from "../../app/admin/galleriesActions";
+import { getGalleryDetail, updateGallery, updatePhotoPrice, deletePhoto, deleteGallery, prepareAddPhotos, finalizeGalleryPhotos } from "../../app/admin/galleriesActions";
 import { uploadToSignedUrl } from "../../lib/uploadToSignedUrl";
 
 const CATS = [
@@ -18,10 +18,12 @@ export default function EditGalleryModal({ galleryId, onClose, onSaved, onDelete
   const [cat, setCat] = useState("cyclisme");
   const [visibilite, setVisibilite] = useState("publique");
   const [pin, setPin] = useState("");
-  const [prix, setPrix] = useState(15);
+  const [newPrix, setNewPrix] = useState(15);
   const [photos, setPhotos] = useState([]);
   const [newFiles, setNewFiles] = useState([]);
   const [removingId, setRemovingId] = useState(null);
+  const [savingPriceId, setSavingPriceId] = useState(null);
+  const [priceErr, setPriceErr] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [err, setErr] = useState("");
@@ -42,7 +44,7 @@ export default function EditGalleryModal({ galleryId, onClose, onSaved, onDelete
       setCat(result.gallery.categorie);
       setVisibilite(result.gallery.visibilite);
       setPin(result.gallery.pin || "");
-      setPrix(result.prix);
+      setNewPrix(result.photos[result.photos.length - 1]?.prix ?? 15);
       setPhotos(result.photos);
       setLoading(false);
     });
@@ -71,6 +73,20 @@ export default function EditGalleryModal({ galleryId, onClose, onSaved, onDelete
 
   const removeNewFile = (url) => setNewFiles((fs) => fs.filter((f) => f.url !== url));
 
+  const changePhotoPrice = (photoId, value) => {
+    setPhotos((ps) => ps.map((p) => (p.id === photoId ? { ...p, prix: value } : p)));
+  };
+
+  const savePhotoPrice = async (photo) => {
+    const value = Number(photo.prix);
+    if (!Number.isFinite(value) || value < 0) return;
+    setSavingPriceId(photo.id);
+    setPriceErr("");
+    const result = await updatePhotoPrice(photo.id, value);
+    setSavingPriceId(null);
+    if (!result.ok) setPriceErr(result.message);
+  };
+
   const save = async (e) => {
     e.preventDefault();
     if (!nom.trim()) {
@@ -89,7 +105,6 @@ export default function EditGalleryModal({ galleryId, onClose, onSaved, onDelete
       date,
       lieu: lieu.trim(),
       categorie: cat,
-      prix: Number(prix) || 15,
       visibilite,
       pin: visibilite === "privee" ? pin : null,
     });
@@ -121,7 +136,7 @@ export default function EditGalleryModal({ galleryId, onClose, onSaved, onDelete
       const finalized = await finalizeGalleryPhotos({
         galleryId,
         photos: prepared.uploads.map(({ numero, path }) => ({ numero, path })),
-        prix: Number(prix) || 15,
+        prix: Number(newPrix) || 15,
       });
       if (!finalized.ok) {
         setSaving(false);
@@ -210,13 +225,13 @@ export default function EditGalleryModal({ galleryId, onClose, onSaved, onDelete
             </div>
           </div>
           <label className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-[13px] text-[#444444]">Prix par photo (€)</span>
+            <span className="text-[13px] text-[#444444]">Prix des nouvelles photos (€)</span>
             <input
               type="number"
               min="0"
               step="0.5"
-              value={prix}
-              onChange={(e) => setPrix(e.target.value)}
+              value={newPrix}
+              onChange={(e) => setNewPrix(e.target.value)}
               className="border-0 border-b bg-transparent py-2 text-[15px] text-[#111111] outline-none focus:border-accent focus:shadow-[0_1px_0_#FF4F00]"
               style={{ borderColor: "rgba(17,17,17,0.3)" }}
             />
@@ -240,20 +255,42 @@ export default function EditGalleryModal({ galleryId, onClose, onSaved, onDelete
 
         <div className="flex flex-col gap-2.5">
           <span className="text-[13px] text-[#444444]">Photos ({photos.length})</span>
+          {priceErr && (
+            <p role="alert" className="m-0 text-[12px] font-medium">
+              {priceErr}
+            </p>
+          )}
           {photos.length > 0 && (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-3">
               {photos.map((p) => (
-                <div key={p.id} className="relative aspect-square overflow-hidden bg-[#e4e4e1]">
-                  <img src={p.src} alt="" draggable="false" className="block h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removePhoto(p)}
-                    disabled={removingId === p.id}
-                    aria-label={`Supprimer la photo ${p.numero}`}
-                    className="cursor-pointer absolute right-1 top-1 flex h-6 w-6 items-center justify-center border-0 bg-black/70 text-xs leading-none text-white disabled:opacity-50"
-                  >
-                    {removingId === p.id ? "…" : "×"}
-                  </button>
+                <div key={p.id} className="flex flex-col gap-1">
+                  <div className="relative aspect-square overflow-hidden bg-[#e4e4e1]">
+                    <img src={p.src} alt="" draggable="false" className="block h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(p)}
+                      disabled={removingId === p.id}
+                      aria-label={`Supprimer la photo ${p.numero}`}
+                      className="cursor-pointer absolute right-1 top-1 flex h-6 w-6 items-center justify-center border-0 bg-black/70 text-xs leading-none text-white disabled:opacity-50"
+                    >
+                      {removingId === p.id ? "…" : "×"}
+                    </button>
+                  </div>
+                  <label className="flex items-center gap-1">
+                    <span className="sr-only">Prix de la photo {p.numero}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={p.prix}
+                      onChange={(e) => changePhotoPrice(p.id, e.target.value)}
+                      onBlur={() => savePhotoPrice(p)}
+                      disabled={savingPriceId === p.id}
+                      className="w-full min-w-0 border-0 border-b bg-transparent py-1 text-[12px] text-[#111111] outline-none focus:border-accent focus:shadow-[0_1px_0_#FF4F00] disabled:opacity-50"
+                      style={{ borderColor: "rgba(17,17,17,0.3)", fontVariantNumeric: "tabular-nums" }}
+                    />
+                    <span className="text-[11px] text-[#777777]">€{savingPriceId === p.id ? " …" : ""}</span>
+                  </label>
                 </div>
               ))}
             </div>

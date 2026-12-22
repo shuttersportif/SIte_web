@@ -77,11 +77,12 @@ const HERO_DEFAULTS = {
   cta: "Voir la galerie",
 };
 
-export default function Hero({ content }) {
+export default function Hero({ content, latest }) {
   const c = { ...HERO_DEFAULTS, ...content };
+  const items = latest?.length ? latest : DEFAULT_ITEMS;
   const [mounted, setMounted] = useState(false);
   const [cardHovered, setCardHovered] = useState(false);
-  const [bgItem, setBgItem] = useState(DEFAULT_ITEMS[0]);
+  const [bgItem, setBgItem] = useState(items[0]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -117,7 +118,7 @@ export default function Hero({ content }) {
         {/* toutes les photos sont empilées ; seule l'opacité change (fondu)
             pour passer de l'une à l'autre, chacune garde son propre zoom
             Ken Burns qui tourne en continu indépendamment */}
-        {DEFAULT_ITEMS.map((item) => (
+        {items.map((item) => (
           <div
             key={item.src}
             className="absolute inset-0 animate-kenburns bg-cover bg-center"
@@ -168,7 +169,7 @@ export default function Hero({ content }) {
         <GalleryCta style={textReveal(180)} label={c.cta} />
       </div>
 
-      <LatestAddedCard onHoverChange={setCardHovered} onActiveChange={setBgItem} />
+      <LatestAddedCard items={items} onHoverChange={setCardHovered} onActiveChange={setBgItem} />
     </section>
   );
 }

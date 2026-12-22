@@ -80,7 +80,7 @@ export default function LatestAddedCard({ items = DEFAULT_ITEMS, onHoverChange, 
       }}
     >
       <NavLink
-        href="/galerie"
+        href={current?.id ? `/galerie?course=${current.id}` : "/galerie"}
         aria-label={current ? `Voir la galerie ${current.nom}` : undefined}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
