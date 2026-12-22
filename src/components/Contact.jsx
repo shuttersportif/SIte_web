@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Reveal from "./Reveal";
 import DrawBar from "./DrawBar";
+import { sendContactMessage } from "../app/contactActions";
 
 const LIENS = {
   email: "contact@theo-photographe.fr",
@@ -37,6 +38,8 @@ export default function Contact({ content }) {
   const [focus, setFocus] = useState(null);
   const [emailHover, setEmailHover] = useState(false);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(null);
 
   const onField = (name) => (e) => {
     const value = e.target.value;
@@ -53,7 +56,7 @@ export default function Contact({ content }) {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const nextErrors = {};
     if (!form.nom.trim()) nextErrors.nom = "Indiquez votre nom.";
@@ -65,12 +68,21 @@ export default function Contact({ content }) {
       return;
     }
     setErrors({});
+    setSendError(null);
+    setSending(true);
+    const res = await sendContactMessage(form);
+    setSending(false);
+    if (!res.ok) {
+      setSendError("Une erreur est survenue, réessayez ou écrivez directement par e-mail.");
+      return;
+    }
     setSent(true);
   };
 
   const resetForm = () => {
     setForm(EMPTY_FORM);
     setErrors({});
+    setSendError(null);
     setSent(false);
   };
 
@@ -249,11 +261,16 @@ export default function Contact({ content }) {
                 </label>
               </div>
 
+              {sendError && (
+                <p className="m-0 -mt-3 text-sm font-medium text-paper">{sendError}</p>
+              )}
+
               <button
                 type="submit"
-                className="mt-1.5 flex w-full items-center justify-center gap-3.5 border-0 bg-accent px-6 py-[19px] text-base font-medium text-black transition-transform duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.985]"
+                disabled={sending}
+                className="mt-1.5 flex w-full items-center justify-center gap-3.5 border-0 bg-accent px-6 py-[19px] text-base font-medium text-black transition-transform duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.985] disabled:opacity-60"
               >
-                Envoyer <span aria-hidden="true">→</span>
+                {sending ? "Envoi…" : <>Envoyer <span aria-hidden="true">→</span></>}
               </button>
             </form>
           ) : (

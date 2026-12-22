@@ -1,20 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { DEFAULT_CONTENT, mergeDefaults } from "../../lib/content";
+import { saveContent } from "../../app/admin/actions";
 import { euro } from "../../lib/adminData";
-
-const DEFAULTS = {
-  prix: 15,
-  remiseOn: true,
-  remiseMin: 3,
-  remisePct: 20,
-  email: "contact@theo-photographe.fr",
-  tel: "06 00 00 00 00",
-  instagram: "https://www.instagram.com/",
-  facebook: "https://www.facebook.com/",
-  youtube: "https://www.youtube.com/",
-  filigrane: "© Théo",
-};
 
 function Field({ label, ...props }) {
   return (
@@ -29,19 +18,29 @@ function Field({ label, ...props }) {
   );
 }
 
-export default function Settings({ toast }) {
-  const [set, setSet] = useState(DEFAULTS);
-  const [saved, setSaved] = useState(DEFAULTS);
+export default function Settings({ initialContent, toast }) {
+  const base = mergeDefaults(DEFAULT_CONTENT, initialContent);
+  const [draft, setDraft] = useState(base);
+  const [saved, setSaved] = useState(base);
+  const [isPending, startTransition] = useTransition();
 
-  const dirty = JSON.stringify(set) !== JSON.stringify(saved);
+  const set = draft.settings;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const update = (key) => (e) => {
     const value = e.target.type === "number" ? Number(e.target.value) : e.target.value;
-    setSet((s) => ({ ...s, [key]: value }));
+    setDraft((d) => ({ ...d, settings: { ...d.settings, [key]: value } }));
   };
 
   const save = () => {
-    setSaved(set);
-    toast("Paramètres enregistrés.");
+    startTransition(async () => {
+      const res = await saveContent(draft);
+      if (res.ok) {
+        setSaved(draft);
+        toast("Paramètres enregistrés.");
+      } else {
+        toast(`Erreur : ${res.message}`);
+      }
+    });
   };
 
   const remiseExample = set.remiseOn
@@ -58,16 +57,16 @@ export default function Settings({ toast }) {
         <button
           type="button"
           onClick={save}
-          disabled={!dirty}
+          disabled={!dirty || isPending}
           className="cursor-pointer min-h-11 px-5 text-sm font-medium transition-transform duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.97]"
           style={{
             border: 0,
-            background: dirty ? "#FF4F00" : "rgba(17,17,17,0.12)",
-            color: dirty ? "#0a0a0a" : "rgba(17,17,17,0.4)",
-            cursor: dirty ? "pointer" : "default",
+            background: dirty && !isPending ? "#FF4F00" : "rgba(17,17,17,0.12)",
+            color: dirty && !isPending ? "#0a0a0a" : "rgba(17,17,17,0.4)",
+            cursor: dirty && !isPending ? "pointer" : "default",
           }}
         >
-          Enregistrer les modifications
+          {isPending ? "Enregistrement…" : "Enregistrer les modifications"}
         </button>
       </header>
 
@@ -83,7 +82,7 @@ export default function Settings({ toast }) {
           <button
             role="switch"
             aria-checked={set.remiseOn}
-            onClick={() => setSet((s) => ({ ...s, remiseOn: !s.remiseOn }))}
+            onClick={() => setDraft((d) => ({ ...d, settings: { ...d.settings, remiseOn: !d.settings.remiseOn } }))}
             className="cursor-pointer flex min-h-10 items-center gap-3 self-start border-0 bg-transparent p-0 text-sm text-[#111111]"
           >
             <span aria-hidden="true" className="relative h-[22px] w-10 rounded-full" style={{ background: set.remiseOn ? "#FF4F00" : "rgba(17,17,17,0.25)" }}>
@@ -105,7 +104,9 @@ export default function Settings({ toast }) {
       <section className="grid grid-cols-1 gap-4 bg-[#fbfbfa] p-5.5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10" style={{ border: "1px solid rgba(17,17,17,0.08)" }}>
         <div className="flex flex-col gap-1">
           <h2 className="m-0 text-[15px] font-medium">Informations de Théo</h2>
-          <span className="text-xs leading-relaxed text-[#555555]">Affichées sur les pages Contact, À propos et dans le pied de page.</span>
+          <span className="text-xs leading-relaxed text-[#555555]">
+            Affichées sur les pages Contact, À propos et dans le pied de page. L&rsquo;e-mail est aussi celui qui reçoit une notification à chaque message envoyé depuis le formulaire de contact.
+          </span>
         </div>
         <div className="grid max-w-[620px] grid-cols-1 gap-4.5 sm:grid-cols-2">
           <Field label="E-mail" type="email" value={set.email} onChange={update("email")} />

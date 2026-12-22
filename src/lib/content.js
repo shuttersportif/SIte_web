@@ -21,6 +21,18 @@ export const DEFAULT_CONTENT = {
     sentTitle: "Merci, votre message est bien parti.",
     sentNote: "Je vous réponds sous 48 h à l'adresse indiquée.",
   },
+  settings: {
+    prix: 15,
+    remiseOn: true,
+    remiseMin: 3,
+    remisePct: 20,
+    email: "contact@theo-photographe.fr",
+    tel: "06 00 00 00 00",
+    instagram: "https://www.instagram.com/",
+    facebook: "https://www.facebook.com/",
+    youtube: "https://www.youtube.com/",
+    filigrane: "© Théo",
+  },
   about: {
     heroKicker: "Théo, photographe de course à Angers",
     heroTitle: "À propos",

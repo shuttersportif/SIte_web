@@ -216,7 +216,7 @@ export default function AdminApp({ initialContent }) {
           {view === "stats" && <Stats db={db} agg={agg} />}
           {view === "content" && <Content initialContent={initialContent} toast={toast} />}
           {view === "legal" && <Legal initialContent={initialContent} toast={toast} />}
-          {view === "settings" && <Settings toast={toast} />}
+          {view === "settings" && <Settings initialContent={initialContent} toast={toast} />}
         </div>
       </main>
 
